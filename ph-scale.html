@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pH Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Interactive pH scale, indicators and neutralisation for CBSE Class 10 Acids, Bases and Salts: test everyday substances and titrate hydrochloric acid with sodium hydroxide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.lab .glass { fill: rgba(190, 215, 228, 0.18); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+.lab .shine { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 4; stroke-linecap: round; }
+.lab .tick { stroke: var(--ink-2); stroke-width: 1.2; }
+.lab text { fill: var(--ink); font: 600 12px var(--f-mono); }
+.lab text.dim { fill: var(--ink-2); font-weight: 500; font-size: 11px; }
+.lab text.big { font-size: 30px; font-weight: 700; font-family: var(--f-display); }
+.lab .marker { fill: var(--ink); }
+.lab .paper { stroke: var(--ink); stroke-width: 1.4; }
+.lab .stand { fill: var(--paper-3); stroke: var(--ink-2); stroke-width: 1.4; }
+.lab .drop { animation: drip 0.9s ease-in infinite; }
+@keyframes drip { from { transform: translateY(0); opacity: 1; } to { transform: translateY(46px); opacity: 0; } }
+.lab .liquid { transition: fill .5s ease; }
+.gr .axis { stroke: var(--ink-2); stroke-width: 1.2; }
+.gr .gridl { stroke: var(--rule); stroke-width: 1; }
+.gr text { fill: var(--ink-2); font: 500 10.5px var(--f-mono); }
+.gr text.t { fill: var(--ink); font-weight: 600; }
+.gr .curve { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+.gr .done { fill: none; stroke: var(--rule); stroke-width: 2; stroke-dasharray: 4 4; }
+.graph-box { border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); padding: 6px; }
+.graph-box svg { display: block; width: 100%; height: auto; }
+.subst { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.subst .chip { justify-content: flex-start; font-family: var(--f-body); font-weight: 500; font-size: 13px; }
+.subst .chip b { margin-left: auto; font-family: var(--f-mono); font-weight: 600; font-size: 11.5px; }
+@media (max-width: 560px) {
+  .lab text { font-size: 18px; }
+  .lab text.dim { font-size: 16px; }
+  .lab text.big { font-size: 40px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site-head">
+    <div class="crumbs"><a class="back" href="index.html">← All topics</a><span class="chapter">Chapter 2 · Acids, Bases and Salts</span></div>
+    <h1>pH Lab</h1>
+    <p class="lede">Test everyday substances with different indicators and read their pH. Then neutralise hydrochloric acid with sodium hydroxide, a few drops at a time, and watch the pH jump at the end point.</p>
+  </header>
+
+  <main class="bench">
+    <section class="stage" aria-label="Lab bench">
+      <div class="stage-bar">
+        <div class="seg" role="group" aria-label="Experiment">
+          <button type="button" id="modeTest" aria-pressed="true">Test a substance</button>
+          <button type="button" id="modeTitrate" aria-pressed="false">Neutralise an acid</button>
+        </div>
+        <span class="pill num" id="pill"></span>
+      </div>
+      <div class="stage-body"><svg class="lab" id="bench" viewBox="0 0 640 400" role="img" aria-labelledby="benchTitle"><title id="benchTitle">Beaker with indicator</title></svg></div>
+      <div class="stage-foot"><span id="foot">pH values of everyday substances vary; the ones shown are typical.</span></div>
+    </section>
+
+    <aside class="panel">
+      <h2>Controls</h2>
+      <div class="group" id="substGroup">
+        <h3>Substance</h3>
+        <div class="subst" id="substChips" role="group" aria-label="Substance"></div>
+      </div>
+      <div class="group" id="titrGroup" hidden>
+        <h3>Sodium hydroxide added</h3>
+        <p class="sub">The flask holds 25.0 mL of 0.10 M hydrochloric acid. The burette holds 0.10 M sodium hydroxide.</p>
+        <div class="slider"><label for="vol">Volume of NaOH</label><output id="volOut" for="vol"></output>
+          <input type="range" id="vol" min="0" max="50" step="0.1" value="0"></div>
+        <div class="row">
+          <button type="button" class="btn" data-add="-1">−1 mL</button>
+          <button type="button" class="btn" data-add="0.1">+1 drop</button>
+          <button type="button" class="btn" data-add="1">+1 mL</button>
+          <button type="button" class="btn" data-add="5">+5 mL</button>
+          <button type="button" class="link-btn" id="emptyBtn">Start again</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>Indicator</h3>
+        <div class="chips" id="indChips" role="group" aria-label="Indicator"></div>
+        <p class="small sub" id="indNote"></p>
+      </div>
+
+      <p class="note" id="note" aria-live="polite"></p>
+
+      <div class="meters">
+        <div class="meter"><span class="label">pH</span><span class="v" id="mPH"></span></div>
+        <div class="meter"><span class="label">[H⁺] (mol/L)</span><span class="v" id="mH"></span></div>
+        <div class="meter"><span class="label">Nature</span><span class="v" id="mNat"></span></div>
+      </div>
+
+      <div class="group" id="graphGroup" hidden>
+        <h3>pH curve</h3>
+        <div class="graph-box"><svg class="gr" id="graph" viewBox="0 0 400 240" role="img" aria-label="pH against volume of sodium hydroxide added"></svg></div>
+        <div class="working">HCl + NaOH → NaCl + H₂O<br>acid + base → salt + water</div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="learn">
+    <article class="card">
+      <h2>Key ideas</h2>
+      <ul>
+        <li>Acids produce <b>H⁺ ions</b> (as H₃O⁺) in water; bases that dissolve in water, called alkalis, produce <b>OH⁻ ions</b>.</li>
+        <li>The <b>pH scale</b> runs from 0 to 14. Below 7 is acidic, 7 is neutral, above 7 is basic. The lower the pH, the stronger the acid; the higher the pH, the stronger the base.</li>
+        <li>Each step of 1 on the pH scale is a <b>tenfold</b> change in H⁺ concentration. Lemon juice at pH 2.2 has about 100,000 times more H⁺ than pure water.</li>
+        <li><b>Indicators</b> change colour with pH. Litmus is natural (from lichen); phenolphthalein and methyl orange are synthetic; turmeric is a natural indicator that turns reddish-brown in bases. <b>Universal indicator</b> shows a different colour at every pH.</li>
+        <li><b>Neutralisation:</b> an acid and a base react to give a salt and water. Antacids such as milk of magnesia neutralise excess stomach acid; baking soda soothes an ant sting, which contains methanoic acid.</li>
+        <li><b>pH in everyday life:</b> tooth enamel starts to corrode below pH 5.5; rain is acid rain below pH 5.6; most living things only survive in a narrow pH range, and our body works at pH 7.0 to 7.8.</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h2>Indicator colours</h2>
+      <div class="table-scroll">
+        <table class="ref" id="indTable">
+          <thead><tr><th>Indicator</th><th>In acid</th><th>In base</th></tr></thead>
+          <tbody>
+            <tr data-id="blue-litmus"><td>Blue litmus</td><td>Turns red</td><td>Stays blue</td></tr>
+            <tr data-id="red-litmus"><td>Red litmus</td><td>Stays red</td><td>Turns blue</td></tr>
+            <tr data-id="phenolphthalein"><td>Phenolphthalein</td><td>Colourless</td><td>Pink</td></tr>
+            <tr data-id="methyl-orange"><td>Methyl orange</td><td>Red</td><td>Yellow</td></tr>
+            <tr data-id="turmeric"><td>Turmeric</td><td>Yellow</td><td>Reddish-brown</td></tr>
+            <tr data-id="universal"><td>Universal indicator</td><td>Red → orange → yellow</td><td>Blue → violet</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="formula">
+        <span class="f">pH = −log₁₀[H⁺]</span><span class="d">[H⁺] in mol per litre. Pure water at 25 °C has [H⁺] = 10⁻⁷, so pH 7.</span>
+        <span class="f">acid + base → salt + water</span><span class="d">Neutralisation, for example HCl + NaOH → NaCl + H₂O.</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="quiz" id="quiz" aria-labelledby="quizTitle"></section>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.Lab;
+
+  /* Typical pH values. Real samples vary. */
+  var SUBSTANCES = [
+    { id: 'gastric', name: 'Gastric juice', pH: 1.2, contains: 'hydrochloric acid' },
+    { id: 'lemon', name: 'Lemon juice', pH: 2.2, contains: 'citric acid' },
+    { id: 'vinegar', name: 'Vinegar', pH: 2.9, contains: 'acetic (ethanoic) acid' },
+    { id: 'orange', name: 'Orange juice', pH: 3.5, contains: 'citric acid' },
+    { id: 'tomato', name: 'Tomato juice', pH: 4.2, contains: 'oxalic and citric acids' },
+    { id: 'rain', name: 'Clean rain water', pH: 5.6, contains: 'carbonic acid from dissolved carbon dioxide' },
+    { id: 'milk', name: 'Milk', pH: 6.6, contains: 'a little lactic acid' },
+    { id: 'water', name: 'Pure water', pH: 7.0, contains: 'nothing extra: equal H⁺ and OH⁻' },
+    { id: 'blood', name: 'Blood', pH: 7.4, contains: 'hydrogencarbonate ions that hold the pH steady' },
+    { id: 'soda', name: 'Baking soda solution', pH: 8.3, contains: 'sodium hydrogencarbonate' },
+    { id: 'soap', name: 'Soap solution', pH: 10.0, contains: 'sodium salts of fatty acids' },
+    { id: 'magnesia', name: 'Milk of magnesia', pH: 10.5, contains: 'magnesium hydroxide' },
+    { id: 'ammonia', name: 'Ammonia solution', pH: 11.6, contains: 'ammonium hydroxide' },
+    { id: 'lime', name: 'Lime water', pH: 12.4, contains: 'calcium hydroxide' },
+    { id: 'naoh', name: 'Sodium hydroxide (1 M)', pH: 14.0, contains: 'sodium hydroxide' }
+  ];
+
+  /* ---------- colour helpers ---------- */
+  function hexToRgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mix(a, b, t) {
+    var A = hexToRgb(a), B = hexToRgb(b);
+    t = L.clamp(t, 0, 1);
+    return 'rgb(' + A.map(function (v, k) { return Math.round(v + (B[k] - v) * t); }).join(',') + ')';
+  }
+  var UNIVERSAL = ['#c8102e', '#dc2a2a', '#ec4a26', '#f37a22', '#f6a01c', '#f3c51e', '#d6d62a', '#5bb53a', '#2fa36b', '#1f9191', '#2470b3', '#34529f', '#46399a', '#58308e', '#4a1f6e'];
+  function universal(pH) {
+    var x = L.clamp(pH, 0, 14), i = Math.min(13, Math.floor(x));
+    return mix(UNIVERSAL[i], UNIVERSAL[i + 1], x - i);
+  }
+  var CLEAR = '#dcebf2';
+  var RED = '#d6344a', BLUE = '#3b6fd1', PURPLE = '#8a4fa8';
+  var INDICATORS = [
+    { id: 'universal', name: 'Universal', kind: 'solution',
+      color: universal, note: 'A mixture of indicators with a different colour for each pH.' },
+    { id: 'blue-litmus', name: 'Blue litmus paper', kind: 'paper',
+      color: function (p) { return p < 4.5 ? RED : p < 6.0 ? mix(RED, BLUE, (p - 4.5) / 1.5) : BLUE; },
+      note: 'Blue litmus turns red in an acid. In a neutral or basic solution it stays blue.' },
+    { id: 'red-litmus', name: 'Red litmus paper', kind: 'paper',
+      color: function (p) { return p > 8.3 ? BLUE : p > 7.3 ? mix(RED, BLUE, (p - 7.3)) : RED; },
+      note: 'Red litmus turns blue in a base. In a neutral or acidic solution it stays red.' },
+    { id: 'phenolphthalein', name: 'Phenolphthalein', kind: 'solution',
+      color: function (p) { return p < 8.2 ? CLEAR : mix('#f3b8d8', '#d4237f', (p - 8.2) / 1.8); },
+      note: 'Colourless in acids and neutral solutions; turns pink above about pH 8.2.' },
+    { id: 'methyl-orange', name: 'Methyl orange', kind: 'solution',
+      color: function (p) { return p < 3.1 ? '#d32f2f' : p < 4.4 ? mix('#d32f2f', '#f2c230', (p - 3.1) / 1.3) : '#f2c230'; },
+      note: 'Red in fairly strong acids, yellow above about pH 4.4.' },
+    { id: 'turmeric', name: 'Turmeric', kind: 'solution',
+      color: function (p) { return p < 8.0 ? '#e8b21a' : mix('#e8b21a', '#9c2f1a', (p - 8.0) / 1.5); },
+      note: 'A natural indicator: yellow, turning reddish-brown in a base. That is why a turmeric stain turns red when washed with soap.' },
+    { id: 'none', name: 'None', kind: 'none', color: function () { return CLEAR; }, note: 'Most acids and bases look like water. You need an indicator to tell them apart.' }
+  ];
+  function ind(id) { for (var i = 0; i < INDICATORS.length; i++) if (INDICATORS[i].id === id) return INDICATORS[i]; return INDICATORS[0]; }
+
+  /* ---------- chemistry ---------- */
+  var ACID_ML = 25.0, ACID_M = 0.10, BASE_M = 0.10;
+  /** pH after adding vb mL of NaOH to the HCl, including water's own ions so the curve is smooth at 7. */
+  function titrationPH(vb) {
+    var net = (ACID_M * ACID_ML - BASE_M * vb) / (ACID_ML + vb); // mol/L of excess H⁺ (negative = excess OH⁻)
+    var h = net / 2 + Math.sqrt(net * net / 4 + 1e-14);
+    return -Math.log10(h);
+  }
+  /* Describes how acidic or basic the solution is. (Strong and weak acids are a different idea:
+     how fully an acid ionises. Lemon juice is very acidic but citric acid is a weak acid.) */
+  function nature(pH) {
+    if (Math.abs(pH - 7) < 0.05) return 'Neutral';
+    if (pH < 3) return 'Very acidic';
+    if (pH < 7) return 'Acidic';
+    if (pH <= 11) return 'Basic';
+    return 'Very basic';
+  }
+  function roughly(x) {
+    var p = Math.pow(10, Math.floor(Math.log10(x)) - 1);
+    return (Math.round(x / p) * p).toLocaleString('en-IN');
+  }
+
+  var state = { mode: 'test', subst: 'lemon', ind: 'universal', vol: 0 };
+
+  /* ---------- drawing ---------- */
+  function scaleBar(pH, y) {
+    var x0 = 60, x1 = 580, out = '';
+    var stops = '';
+    for (var k = 0; k <= 14; k++) stops += '<stop offset="' + (k / 14 * 100).toFixed(1) + '%" stop-color="' + universal(k) + '"/>';
+    out += '<defs><linearGradient id="phg" x1="0" x2="1">' + stops + '</linearGradient></defs>';
+    out += '<rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="18" rx="4" fill="url(#phg)"/>';
+    for (var t = 0; t <= 14; t++) {
+      var x = x0 + t / 14 * (x1 - x0);
+      out += '<line class="tick" x1="' + x + '" x2="' + x + '" y1="' + (y + 18) + '" y2="' + (y + 24) + '"/><text class="dim" x="' + x + '" y="' + (y + 37) + '" text-anchor="middle">' + t + '</text>';
+    }
+    out += '<text class="dim" x="' + x0 + '" y="' + (y + 52) + '">← more acidic</text><text class="dim" x="' + x1 + '" y="' + (y + 52) + '" text-anchor="end">more basic →</text>';
+    out += '<text class="dim" x="' + ((x0 + x1) / 2) + '" y="' + (y + 52) + '" text-anchor="middle">neutral</text>';
+    var mx = x0 + L.clamp(pH, 0, 14) / 14 * (x1 - x0);
+    out += '<path class="marker" d="M' + mx.toFixed(1) + ' ' + (y - 2) + 'l-7 -11h14z"/>';
+    return out;
+  }
+
+  function beaker(cx, baseY, w, h, fill, fillFrac) {
+    var x0 = cx - w / 2, x1 = cx + w / 2, top = baseY - h;
+    var ly = baseY - h * fillFrac;
+    var out = '<path class="liquid" fill="' + fill + '" d="M' + (x0 + 3) + ' ' + ly + 'H' + (x1 - 3) + 'V' + (baseY - 8) + 'Q' + (x1 - 3) + ' ' + (baseY - 2) + ' ' + (x1 - 9) + ' ' + (baseY - 2) + 'H' + (x0 + 9) + 'Q' + (x0 + 3) + ' ' + (baseY - 2) + ' ' + (x0 + 3) + ' ' + (baseY - 8) + 'Z"/>';
+    out += '<path class="glass" d="M' + (x0 - 8) + ' ' + top + 'H' + x0 + 'V' + (baseY - 8) + 'Q' + x0 + ' ' + baseY + ' ' + (x0 + 8) + ' ' + baseY + 'H' + (x1 - 8) + 'Q' + x1 + ' ' + baseY + ' ' + x1 + ' ' + (baseY - 8) + 'V' + top + '"/>';
+    out += '<line class="shine" x1="' + (x0 + 12) + '" y1="' + (top + 20) + '" x2="' + (x0 + 12) + '" y2="' + (baseY - 24) + '"/>';
+    for (var k = 1; k <= 4; k++) {
+      var gy = baseY - h * k / 5;
+      out += '<line class="tick" x1="' + (x1 - 18) + '" x2="' + (x1 - 4) + '" y1="' + gy + '" y2="' + gy + '"/>';
+    }
+    return out;
+  }
+
+  function flask(cx, baseY, fill, fillFrac) {
+    // conical flask: neck then sloping sides
+    var neckW = 30, bodyW = 132, neckTop = baseY - 140, shoulder = baseY - 95;
+    var lvl = baseY - 85 * fillFrac;
+    var half = function (y) { return y < shoulder ? neckW / 2 : neckW / 2 + (bodyW / 2 - neckW / 2) * (y - shoulder) / (baseY - shoulder); };
+    var out = '<path class="liquid" fill="' + fill + '" d="M' + (cx - half(lvl) + 3) + ' ' + lvl + 'H' + (cx + half(lvl) - 3) + 'L' + (cx + bodyW / 2 - 4) + ' ' + (baseY - 3) + 'H' + (cx - bodyW / 2 + 4) + 'Z"/>';
+    out += '<path class="glass" d="M' + (cx - neckW / 2 - 5) + ' ' + neckTop + 'H' + (cx - neckW / 2) + 'V' + shoulder + 'L' + (cx - bodyW / 2) + ' ' + baseY + 'H' + (cx + bodyW / 2) + 'L' + (cx + neckW / 2) + ' ' + shoulder + 'V' + neckTop + 'H' + (cx + neckW / 2 + 5) + '"/>';
+    out += '<line class="shine" x1="' + (cx - 30) + '" y1="' + (shoulder + 22) + '" x2="' + (cx - 46) + '" y2="' + (baseY - 16) + '"/>';
+    return out;
+  }
+
+  function drawTest() {
+    var s = SUBSTANCES.filter(function (x) { return x.id === state.subst; })[0];
+    var I = ind(state.ind);
+    var pH = s.pH;
+    var out = '<title id="benchTitle">' + L.esc(s.name) + ' tested with ' + I.name.toLowerCase() + ': pH ' + pH.toFixed(1) + '</title>';
+    var liquid = I.kind === 'solution' ? I.color(pH) : CLEAR;
+    out += beaker(210, 285, 170, 190, liquid, 0.62);
+    out += '<text x="210" y="308" text-anchor="middle">' + L.esc(s.name) + '</text>';
+    if (I.kind === 'paper') {
+      // litmus strip dipped in the beaker
+      out += '<g transform="rotate(8 300 120)"><rect class="paper" x="266" y="50" width="26" height="190" rx="2" fill="' + (I.id === 'blue-litmus' ? BLUE : RED) + '"/>' +
+        '<rect x="267" y="175" width="24" height="64" fill="' + I.color(pH) + '"/></g>';
+    }
+    out += '<text class="big" x="470" y="150" text-anchor="middle">pH ' + pH.toFixed(1) + '</text>';
+    out += '<text x="470" y="178" text-anchor="middle">' + nature(pH).toLowerCase() + '</text>';
+    
+    out += scaleBar(pH, 326);
+    L.$('bench').innerHTML = out;
+    return { pH: pH, s: s };
+  }
+
+  function drawTitration() {
+    var I = ind(state.ind);
+    var pH = titrationPH(state.vol);
+    var out = '<title id="benchTitle">Titration: ' + state.vol.toFixed(1) + ' mL of sodium hydroxide added, pH ' + pH.toFixed(2) + '</title>';
+    // burette on a stand
+    out += '<rect class="stand" x="88" y="10" width="10" height="282"/><rect class="stand" x="60" y="290" width="88" height="10" rx="2"/>';
+    out += '<rect class="stand" x="98" y="64" width="80" height="8"/>';
+    var bx = 200, btop = 14, bh = 140, bw = 22;
+    var left = (50 - state.vol) / 50;
+    out += '<rect x="' + (bx - bw / 2 + 3) + '" y="' + (btop + bh * (1 - left)) + '" width="' + (bw - 6) + '" height="' + (bh * left) + '" fill="' + CLEAR + '"/>';
+    out += '<rect class="glass" x="' + (bx - bw / 2) + '" y="' + btop + '" width="' + bw + '" height="' + bh + '" rx="3"/>';
+    for (var k = 0; k <= 5; k++) {
+      var gy = btop + bh * k / 5;
+      out += '<line class="tick" x1="' + (bx + 2) + '" x2="' + (bx + bw / 2) + '" y1="' + gy + '" y2="' + gy + '"/><text class="dim" x="' + (bx + bw / 2 + 5) + '" y="' + (gy + 4) + '">' + (k * 10) + '</text>';
+    }
+    out += '<path class="glass" d="M' + (bx - 4) + ' ' + (btop + bh) + 'V' + (btop + bh + 30) + 'L' + bx + ' ' + (btop + bh + 40) + 'L' + (bx + 4) + ' ' + (btop + bh + 30) + 'V' + (btop + bh) + '"/>';
+    out += '<text x="' + (bx + 48) + '" y="40">NaOH</text><text class="dim" x="' + (bx + 48) + '" y="56">0.10 M</text><text class="dim" x="' + (bx + 48) + '" y="72">mL scale</text>';
+    if (dripping && !L.reduceMotion) out += '<circle class="drop" cx="' + bx + '" cy="' + (btop + bh + 46) + '" r="3.5" fill="' + CLEAR + '" stroke="var(--ink-2)"/>';
+    var liquid = I.kind === 'solution' ? I.color(pH) : CLEAR;
+    var frac = 0.42 + 0.4 * state.vol / 50;
+    out += flask(bx, 296, liquid, frac);
+    out += '<text x="' + bx + '" y="314" text-anchor="middle" class="dim">25.0 mL HCl (0.10 M) + NaOH</text>';
+    if (I.kind === 'paper') {
+      out += '<g transform="translate(330 186)"><rect class="paper" x="0" y="0" width="22" height="90" rx="2" fill="' + (I.id === 'blue-litmus' ? BLUE : RED) + '"/><rect x="1" y="50" width="20" height="39" fill="' + I.color(pH) + '"/></g>';
+      out += '<text class="dim" x="341" y="292" text-anchor="middle">strip dipped</text>';
+    }
+    out += '<text class="big" x="490" y="120" text-anchor="middle">pH ' + pH.toFixed(2) + '</text>';
+    out += '<text x="490" y="148" text-anchor="middle">' + state.vol.toFixed(1) + ' mL NaOH added</text>';
+    out += '<text class="dim" x="490" y="168" text-anchor="middle">' + nature(pH).toLowerCase() + '</text>';
+    out += scaleBar(pH, 326);
+    L.$('bench').innerHTML = out;
+    return { pH: pH };
+  }
+
+  function drawGraph() {
+    var W = 400, H = 240, ml = 36, mr = 12, mt = 12, mb = 34;
+    function X(v) { return ml + v / 50 * (W - ml - mr); }
+    function Y(p) { return H - mb - p / 14 * (H - mt - mb); }
+    var g = '';
+    for (var p = 0; p <= 14; p += 7) {
+      g += '<line class="gridl" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(p) + '" y2="' + Y(p) + '"/><text x="' + (ml - 6) + '" y="' + (Y(p) + 3.5) + '" text-anchor="end">' + p + '</text>';
+    }
+    for (var v = 0; v <= 50; v += 10) {
+      g += '<line class="gridl" x1="' + X(v) + '" x2="' + X(v) + '" y1="' + mt + '" y2="' + (H - mb) + '"/><text x="' + X(v) + '" y="' + (H - mb + 14) + '" text-anchor="middle">' + v + '</text>';
+    }
+    g += '<line class="axis" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (H - mb) + '" y2="' + (H - mb) + '"/><line class="axis" x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (H - mb) + '"/>';
+    g += '<text class="t" x="' + ((ml + W - mr) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">NaOH added (mL)</text>';
+    g += '<text class="t" x="11" y="' + ((mt + H - mb) / 2) + '" text-anchor="middle" transform="rotate(-90 11 ' + ((mt + H - mb) / 2) + ')">pH</text>';
+    var full = '', done = '';
+    for (var k = 0; k <= 500; k++) {
+      var vb = k / 10;
+      var pt = X(vb).toFixed(1) + ' ' + Y(titrationPH(vb)).toFixed(1);
+      full += (k ? 'L' : 'M') + pt;
+      if (vb <= state.vol + 1e-9) done += (k ? 'L' : 'M') + pt;
+    }
+    g += '<path class="done" d="' + full + '"/>';
+    if (done) g += '<path class="curve" d="' + done + '"/>';
+    g += '<circle cx="' + X(state.vol) + '" cy="' + Y(titrationPH(state.vol)) + '" r="5.5" fill="var(--glow)" stroke="var(--paper-2)" stroke-width="2"/>';
+    g += '<text x="' + (X(25) + 5) + '" y="' + (Y(7) + 4) + '">end point</text>';
+    L.$('graph').innerHTML = g;
+  }
+
+  /* ---------- render ---------- */
+  var setSubst, setInd, volCtl, dripping = false, dripTimer = null;
+  function render() {
+    var titr = state.mode === 'titrate';
+    L.$('modeTest').setAttribute('aria-pressed', String(!titr));
+    L.$('modeTitrate').setAttribute('aria-pressed', String(titr));
+    L.$('substGroup').hidden = titr;
+    L.$('titrGroup').hidden = !titr;
+    L.$('graphGroup').hidden = !titr;
+    setSubst(state.subst);
+    setInd(state.ind);
+    var I = ind(state.ind);
+    L.$('indNote').textContent = I.note;
+    Array.prototype.forEach.call(document.querySelectorAll('#indTable tbody tr'), function (tr) {
+      tr.classList.toggle('hl', tr.getAttribute('data-id') === state.ind);
+    });
+
+    var res = titr ? drawTitration() : drawTest();
+    var pH = res.pH;
+    L.$('mPH').textContent = pH.toFixed(titr ? 2 : 1);
+    L.$('mH').textContent = L.sci(Math.pow(10, -pH), 1);
+    L.$('mNat').textContent = nature(pH);
+    L.$('pill').textContent = titr ? 'HCl + NaOH' : 'pH ' + pH.toFixed(1);
+    L.$('foot').textContent = titr
+      ? 'Ideal strong acid and strong base at 25 °C. The end point is where all the acid has just been used up.'
+      : 'pH values of everyday substances vary; the ones shown are typical.';
+
+    var note;
+    if (titr) {
+      drawGraph();
+      var v = state.vol;
+      if (v < 24) note = 'The flask is still acidic: some HCl is left over. Each drop of NaOH neutralises a little acid, but the pH barely moves because there is still plenty of H⁺ left.';
+      else if (v < 24.95) note = 'Nearly there. Only a little acid is left, so each drop now changes the pH a lot. Add NaOH one drop at a time.';
+      else if (v <= 25.05) note = '<b>End point.</b> Exactly 25.0 mL of 0.10 M NaOH has neutralised 25.0 mL of 0.10 M HCl. The flask now holds only salt (sodium chloride) and water, at pH 7. ' + (state.ind === 'phenolphthalein' ? 'One more drop and phenolphthalein turns pink.' : '');
+      else note = 'Past the end point: there is now extra NaOH, so the solution is basic.' + (state.ind === 'phenolphthalein' ? ' Phenolphthalein has turned pink, the classic sign that the acid is used up.' : '');
+    } else {
+      var s = res.s;
+      var factor = Math.pow(10, Math.abs(7 - pH));
+      note = L.esc(s.name) + ' has a pH of about <b>' + pH.toFixed(1) + '</b>: ' + nature(pH).toLowerCase() + '. It contains ' + L.esc(s.contains) + '. ' +
+        (pH < 6.95 ? 'Its H⁺ concentration is about ' + roughly(factor) + ' times that of pure water.' :
+          pH > 7.05 ? 'Its H⁺ concentration is about ' + roughly(factor) + ' times lower than pure water, because OH⁻ ions dominate.' :
+            'H⁺ and OH⁻ ions are present in equal amounts.');
+    }
+    L.$('note').innerHTML = note;
+  }
+
+  L.$('substChips').innerHTML = SUBSTANCES.map(function (s) {
+    return '<button type="button" class="chip" data-value="' + s.id + '"><span class="sw" style="background:' + universal(s.pH) + '"></span>' + s.name + '<b>' + s.pH.toFixed(1) + '</b></button>';
+  }).join('');
+  L.$('indChips').innerHTML = INDICATORS.map(function (i) {
+    return '<button type="button" class="chip" data-value="' + i.id + '">' + i.name + '</button>';
+  }).join('');
+  setSubst = L.choiceGroup(L.$('substChips'), function (v) { state.subst = v; render(); });
+  setInd = L.choiceGroup(L.$('indChips'), function (v) { state.ind = v; render(); });
+  volCtl = L.range('vol', function (v) { return v.toFixed(1) + ' mL'; }, function (v) { state.vol = v; drip(); render(); });
+
+  function drip() {
+    dripping = true;
+    clearTimeout(dripTimer);
+    dripTimer = setTimeout(function () { dripping = false; if (state.mode === 'titrate') render(); }, 900);
+  }
+  function setMode(m) {
+    state.mode = m;
+    if (m === 'titrate' && state.ind === 'universal' && !setMode.used) state.ind = 'phenolphthalein';
+    if (m === 'titrate') setMode.used = true;
+    render();
+  }
+  L.$('modeTest').addEventListener('click', function () { setMode('test'); });
+  L.$('modeTitrate').addEventListener('click', function () { setMode('titrate'); });
+  L.$('titrGroup').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-add]');
+    if (!b) return;
+    var v = Math.round(L.clamp(state.vol + Number(b.getAttribute('data-add')), 0, 50) * 10) / 10;
+    state.vol = v; volCtl.set(v); drip(); render();
+  });
+  L.$('emptyBtn').addEventListener('click', function () { state.vol = 0; volCtl.set(0); render(); });
+
+  render();
+
+  L.quiz(L.$('quiz'), [
+    { q: 'A solution turns blue litmus red. Its pH is most likely:',
+      options: ['Less than 7', 'Exactly 7', 'More than 7', '14'], answer: 0,
+      why: 'Blue litmus turns red only in acids, and acids have a pH below 7.' },
+    { q: 'Solution A has pH 2 and solution B has pH 4. Compared with B, A has:',
+      options: ['Twice the H⁺ concentration', '100 times the H⁺ concentration', 'Half the H⁺ concentration', 'The same H⁺ concentration'], answer: 1,
+      why: 'Each pH unit is a factor of 10, so two units is 10 × 10 = 100 times.' },
+    { q: 'Which substance is used as an antacid to relieve indigestion?',
+      options: ['Vinegar', 'Lemon juice', 'Milk of magnesia', 'Gastric juice'], answer: 2,
+      why: 'Milk of magnesia, magnesium hydroxide, is a mild base that neutralises excess hydrochloric acid in the stomach.' },
+    { q: 'In the titration of HCl with NaOH using phenolphthalein, the end point is shown by:',
+      options: ['The solution turning red', 'The first permanent pink colour', 'The solution turning yellow', 'Bubbles of gas'], answer: 1,
+      why: 'Phenolphthalein is colourless in acid and turns pink just after all the acid is neutralised. Try it on the Neutralise tab.' },
+    { q: 'Tooth decay starts when the pH in the mouth falls below about:',
+      options: ['8.5', '7.0', '5.5', '2.0'], answer: 2,
+      why: 'Below pH 5.5, acids made by bacteria from food left in the mouth corrode tooth enamel. Basic toothpaste neutralises them.' }
+  ], 'ph-scale');
+})();
+</script>
+</body>
+</html>

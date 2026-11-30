@@ -1,19 +1,36 @@
-# Lampbench
+# Class 10 Science Bench
 
-An interactive page that explains **series and parallel circuits** with two lamps on one mains supply.
+Interactive labs for the CBSE Class 10 Science syllabus. Each lab follows a chapter of the NCERT textbook. You change something, watch what happens, read the worked maths, then answer a five-question "Check yourself" quiz with explanations.
 
-- **3D bench**: a supply box and two lamps on wooden boards. Drag to rotate, click a bulb to take it out, click the red rocker to switch the mains on or off. Wires are rebuilt when you change how the lamps are connected, and glowing dots show the current.
-- **Schematic**: the same circuit drawn with standard symbols, with animated current.
-- **Circuit panel**: switch between *in a chain* (series) and *side by side* (parallel), remove bulbs, and pick the mains voltage (100–240 V) and frequency (50/60 Hz). Live readouts show the voltage, current, power and light output of each lamp.
-- **Maths tab**: the full working (R = V²/P, series and parallel resistance, currents, power, light output, AC peak voltage) for the selected supply.
-- **Experiments**: four guided experiments that tick themselves off when you do them.
+| Page | Chapter | What you can do |
+| --- | --- | --- |
+| `index.html` | — | Hub: every lab, with your quiz and experiment progress |
+| `optics.html` | 9 · Light: Reflection and Refraction | Ray diagrams for concave/convex mirrors and lenses; drag the object; mirror and lens formulae, magnification, power; NCERT image-formation tables with the current case highlighted |
+| `prism.html` | 10 · The Human Eye and the Colourful World | Snell's-law ray tracing through a prism; dispersion into VIBGYOR; deviation for each colour; least deviation; total internal reflection; Newton's second inverted prism |
+| `ohms-law.html` | 11 · Electricity | Change a wire's material, length and diameter and the number of cells; plug key; ammeter and voltmeter readings; live V–I graph with pinned comparisons; R = ρL/A worked out; resistivity table |
+| `series-parallel.html` | 11 · Electricity | Lampbench: a 3D bench with two lamps on mains wired in series or parallel; remove bulbs; 100–240 V and 50/60 Hz; full maths |
+| `ph-scale.html` | 2 · Acids, Bases and Salts | Test 15 everyday substances with 6 indicators; titrate 0.10 M HCl with 0.10 M NaOH and plot the pH curve |
 
-## Physics model
+## Models and simplifications
 
-Each bulb is a 60 W incandescent lamp rated for the selected mains voltage. It is modelled as a fixed resistor at its hot value, R = V² / P. Light output uses the incandescent rule of thumb lumens ∝ (V / V_rated)^3.4, which is why two bulbs in series look far dimmer than their quarter-power would suggest. The page notes that a real filament's resistance drops when it runs cooler.
+Each page states where it simplifies. In short:
+
+- **Optics:** thin mirrors and lenses, paraxial rays, New Cartesian sign convention. Vertical distances are drawn at a larger scale than horizontal ones so that the images are easy to see; this does not change where the image forms.
+- **Prism:** Cauchy fits for typical crown and dense flint glass. The "draw the colours 3× further apart" option only affects the drawing; every number uses real refractive indices.
+- **Ohm's law:** an ideal cell (1.5 V, no internal resistance) and typical resistivities at 20 °C. The page warns when the current would be unrealistically high.
+- **pH:** typical pH values for everyday substances. The titration is an ideal strong acid and strong base at 25 °C, including water's own ions.
+- **Lampbench:** 60 W filament lamps treated as fixed resistances at their hot value, with light output ∝ (V/V_rated)^3.4.
+
+## Structure
+
+- `assets/lab.css`: shared design tokens (light and dark themes) and components
+- `assets/lab.js`: shared helpers (`window.Lab`): sliders, choice groups, quiz engine, safe `localStorage`, number formatting
+- Each lab is a single HTML file with its own simulation script.
+
+Quiz answers and experiment progress are saved in the browser's `localStorage` only.
 
 ## Running it
 
-It is a single static file with no build step. Open `index.html` in a browser, or deploy the repository to any static host (Vercel, Netlify, GitHub Pages).
+It is a static site with no build step. Serve the folder with any static server (for example `python3 -m http.server`) or deploy it to Vercel, Netlify or GitHub Pages. Opening `index.html` directly from disk also works.
 
-Three.js r128 and its OrbitControls load from public CDNs. If WebGL is unavailable, the page falls back to the schematic view.
+Fonts come from Google Fonts. Lampbench loads Three.js r128 from public CDNs and falls back to its schematic view if WebGL is unavailable.

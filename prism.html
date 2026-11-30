@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prism Room</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Interactive glass prism for CBSE Class 10 The Human Eye and the Colourful World: refraction, angle of deviation, dispersion into a spectrum, and recombination with a second prism.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+/* The stage is a dark room in both themes: rays read as light. Colours here are fixed on purpose. */
+.pr .glass { fill: rgba(170, 215, 235, 0.13); stroke: rgba(200, 232, 245, 0.75); stroke-width: 1.6; }
+.pr .normal { stroke: rgba(200, 220, 230, 0.4); stroke-width: 1; stroke-dasharray: 4 4; }
+.pr .beam { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; mix-blend-mode: screen; }
+.pr .white { stroke: #ffffff; stroke-width: 3; }
+.pr .screen { stroke: #5c6f7b; stroke-width: 6; stroke-linecap: round; }
+.pr .spot { mix-blend-mode: screen; }
+.pr .lamp { fill: #26333d; stroke: #8297a4; stroke-width: 1.4; }
+.pr .slit { fill: #ffffff; }
+.pr text { fill: #b9cad3; font: 500 12px var(--f-mono); }
+.pr text.hi { fill: #ffffff; font-weight: 600; }
+.pr .arc { fill: none; stroke: #ffd36b; stroke-width: 1.4; }
+.pr text.ang { fill: #ffd36b; font-weight: 600; }
+.spec { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.spec th { text-align: left; font: 600 10px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); padding: 0 6px 6px 0; }
+.spec td { border-top: 1px solid var(--rule); padding: 6px 6px 6px 0; font-family: var(--f-mono); white-space: nowrap; }
+.spec td:first-child { font-family: var(--f-body); font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.spec .sw { width: 12px; height: 12px; border-radius: 3px; }
+.spec tr.sel td { background: var(--accent-soft); }
+.toggle { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.toggle input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+.toggle small { display: block; color: var(--ink-2); font-size: 12.5px; }
+@media (max-width: 560px) {
+  .pr text { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site-head">
+    <div class="crumbs"><a class="back" href="index.html">← All topics</a><span class="chapter">Chapter 10 · The Human Eye and the Colourful World</span></div>
+    <h1>Prism Room</h1>
+    <p class="lede">Shine a narrow beam of white light into a glass prism. Each colour bends by a different amount, so the white light splits into a spectrum. Turn the beam, change the prism, and bring the colours back together with a second prism.</p>
+  </header>
+
+  <main class="bench">
+    <section class="stage room" aria-label="Dark room with prism">
+      <div class="stage-bar">
+        <span class="pill" id="pill"></span>
+        <span class="pill num" id="pillDev"></span>
+      </div>
+      <div class="stage-body"><svg class="pr" id="room" viewBox="0 0 840 440" role="img" aria-labelledby="roomTitle"><title id="roomTitle">Prism ray diagram</title></svg></div>
+      <div class="stage-foot"><span id="foot">Angles are measured from the normal, the dashed line at right angles to each face.</span></div>
+    </section>
+
+    <aside class="panel">
+      <h2>Controls</h2>
+      <div class="group">
+        <h3>Light source</h3>
+        <div class="chips" id="lightChips" role="group" aria-label="Light source"></div>
+      </div>
+      <div class="group">
+        <div class="slider"><label for="inc">Angle of incidence, i</label><output id="incOut" for="inc"></output>
+          <input type="range" id="inc" min="15" max="85" step="1" value="50"></div>
+        <div class="slider"><label for="apex">Angle of the prism, A</label><output id="apexOut" for="apex"></output>
+          <input type="range" id="apex" min="30" max="70" step="1" value="60"></div>
+      </div>
+      <div class="group">
+        <h3>Glass</h3>
+        <div class="pair" id="glassChoice" role="group" aria-label="Type of glass">
+          <button type="button" class="choice" data-value="crown">Crown glass<small>windows, lenses</small></button>
+          <button type="button" class="choice" data-value="flint">Flint glass<small>bends more, spreads more</small></button>
+        </div>
+        <label class="toggle" for="second"><input type="checkbox" id="second"><span>Add a second prism, upside down<small>Newton's experiment: can the spectrum be turned back into white light?</small></span></label>
+        <label class="toggle" for="spread"><input type="checkbox" id="spread" checked><span>Draw the colours 3× further apart<small>The real spread is only a degree or two. The numbers below always use the real values.</small></span></label>
+      </div>
+
+      <p class="note" id="note" aria-live="polite"></p>
+
+      <div class="meters">
+        <div class="meter"><span class="label">Deviation δ (yellow)</span><span class="v" id="mDev"></span></div>
+        <div class="meter"><span class="label">Least δ (yellow)</span><span class="v" id="mMin"></span></div>
+        <div class="meter"><span class="label">Red–violet spread</span><span class="v" id="mSpread"></span></div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="spec" id="spec">
+          <thead><tr><th>Colour</th><th>λ (nm)</th><th>n</th><th>r₁</th><th>e</th><th>δ</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+
+  <section class="learn">
+    <article class="card">
+      <h2>Key ideas</h2>
+      <ul>
+        <li>Light bends towards the normal as it enters the glass and away from the normal as it leaves. Because the two faces of a prism are not parallel, the ray comes out bent towards the <b>base</b> of the prism.</li>
+        <li>The angle between the incoming ray and the outgoing ray is the <b>angle of deviation</b>, δ.</li>
+        <li>White light is a mixture of colours. Glass has a slightly different refractive index for each colour, so each colour is bent by a different angle. Splitting white light into its colours is called <b>dispersion</b>.</li>
+        <li>The band of colours is the <b>spectrum</b>: violet, indigo, blue, green, yellow, orange, red (VIBGYOR). <b>Red bends the least</b> and <b>violet the most</b>.</li>
+        <li>Isaac Newton placed a second identical prism upside down after the first. It undid the dispersion and white light came out, showing that the colours were in the white light all along.</li>
+        <li>A <b>rainbow</b> is a natural spectrum. Raindrops act like tiny prisms: sunlight is refracted and dispersed on entering a drop, reflected inside it, and refracted again on leaving. You see a rainbow with the Sun behind you.</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h2>Formulae</h2>
+      <div class="formula">
+        <span class="f">n = sin i ÷ sin r</span><span class="d">Snell's law at each face, with angles measured from the normal.</span>
+        <span class="f">r₁ + r₂ = A</span><span class="d">The two angles inside the glass add up to the angle of the prism.</span>
+        <span class="f">δ = i + e − A</span><span class="d">Angle of deviation from the angle of incidence i and angle of emergence e.</span>
+        <span class="f">n = sin((A+δₘ)/2) ÷ sin(A/2)</span><span class="d">At the least deviation δₘ the ray passes through the prism symmetrically (i = e).</span>
+      </div>
+      <p>Refractive index is higher for violet than for red. That is why violet is deviated the most. If the angle inside the glass at the second face is too steep, the light cannot get out: it is <b>totally internally reflected</b>.</p>
+    </article>
+  </section>
+
+  <section class="quiz" id="quiz" aria-labelledby="quizTitle"></section>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.Lab;
+  var DEG = Math.PI / 180;
+
+  var COLOURS = [
+    { id: 'violet', name: 'Violet', nm: 410, hex: '#9a4dff' },
+    { id: 'indigo', name: 'Indigo', nm: 445, hex: '#5a49ff' },
+    { id: 'blue', name: 'Blue', nm: 475, hex: '#2f86ff' },
+    { id: 'green', name: 'Green', nm: 520, hex: '#33d65d' },
+    { id: 'yellow', name: 'Yellow', nm: 575, hex: '#ffe53d' },
+    { id: 'orange', name: 'Orange', nm: 600, hex: '#ff9b2b' },
+    { id: 'red', name: 'Red', nm: 650, hex: '#ff3a2e' }
+  ];
+  /* Cauchy fits n = a + b/λ² (λ in micrometres) for typical crown and dense flint glass. */
+  var GLASS = {
+    crown: { a: 1.5046, b: 0.00420, name: 'crown glass' },
+    flint: { a: 1.5990, b: 0.00690, name: 'flint glass' }
+  };
+  function nOf(glass, nm) { var l = nm / 1000; return GLASS[glass].a + GLASS[glass].b / (l * l); }
+
+  var state = { light: 'white', glass: 'crown', i: 50, A: 60, second: false, spread: true };
+
+  /* ---------- analytic prism results (real values) ---------- */
+  function analyse(n, iDeg, ADeg) {
+    var i = iDeg * DEG, A = ADeg * DEG;
+    var r1 = Math.asin(Math.sin(i) / n);
+    var r2 = A - r1;
+    var out = { n: n, r1: r1 / DEG, r2: r2 / DEG, tir: false, e: NaN, dev: NaN };
+    var s = n * Math.sin(r2);
+    if (r2 > 0 && s >= 1) { out.tir = true; return out; }
+    var e = Math.asin(s);
+    out.e = e / DEG;
+    out.dev = (i + e - A) / DEG;
+    return out;
+  }
+  function minDev(n, ADeg) {
+    var s = n * Math.sin(ADeg * DEG / 2);
+    if (s >= 1) return NaN;
+    return 2 * Math.asin(s) / DEG - ADeg;
+  }
+
+  /* ---------- 2D ray tracer ---------- */
+  function sub(a, b) { return { x: a.x - b.x, y: a.y - b.y }; }
+  function add(a, b) { return { x: a.x + b.x, y: a.y + b.y }; }
+  function mul(a, k) { return { x: a.x * k, y: a.y * k }; }
+  function dot(a, b) { return a.x * b.x + a.y * b.y; }
+  function unit(a) { var l = Math.hypot(a.x, a.y); return { x: a.x / l, y: a.y / l }; }
+  function rot(v, ang) { var c = Math.cos(ang), s = Math.sin(ang); return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }; }
+
+  /** Build a polygon with outward edge normals. */
+  function poly(pts) {
+    var c = { x: 0, y: 0 };
+    pts.forEach(function (p) { c.x += p.x / pts.length; c.y += p.y / pts.length; });
+    var edges = pts.map(function (a, k) {
+      var b = pts[(k + 1) % pts.length];
+      var e = sub(b, a), n = unit({ x: e.y, y: -e.x });
+      var mid = mul(add(a, b), 0.5);
+      if (dot(n, sub(mid, c)) < 0) n = mul(n, -1);
+      return { a: a, b: b, n: n };
+    });
+    return { pts: pts, edges: edges, c: c };
+  }
+
+  /** Refract unit d at a surface whose unit normal N faces the incoming ray (N·d < 0). Returns null on TIR. */
+  function refract(d, N, eta) {
+    var cosi = -dot(N, d);
+    var k = 1 - eta * eta * (1 - cosi * cosi);
+    if (k < 0) return null;
+    return unit(add(mul(d, eta), mul(N, eta * cosi - Math.sqrt(k))));
+  }
+  function reflect(d, N) { return unit(sub(d, mul(N, 2 * dot(d, N)))); }
+
+  function trace(start, dir, n, polys) {
+    var pts = [start], p = start, d = dir;
+    for (var iter = 0; iter < 12; iter++) {
+      var best = null;
+      polys.forEach(function (pg) {
+        pg.edges.forEach(function (ed) {
+          var e = sub(ed.b, ed.a);
+          var den = d.x * e.y - d.y * e.x;
+          if (Math.abs(den) < 1e-12) return;
+          var w = sub(ed.a, p);
+          var t = (w.x * e.y - w.y * e.x) / den;
+          var s = (w.x * d.y - w.y * d.x) / den;
+          if (t > 1e-6 && s >= 0 && s <= 1 && (!best || t < best.t)) best = { t: t, ed: ed };
+        });
+      });
+      if (!best) { pts.push(add(p, mul(d, 2400))); break; }
+      var q = add(p, mul(d, best.t));
+      var entering = dot(d, best.ed.n) < 0;
+      var N = entering ? best.ed.n : mul(best.ed.n, -1);
+      var next = refract(d, N, entering ? 1 / n : n);
+      d = next || reflect(d, N);
+      pts.push(q);
+      p = q;
+    }
+    return pts;
+  }
+
+  /* ---------- scene ---------- */
+  var SCREEN_X = 800;
+  function build(s) {
+    var A = s.A * DEG, side = 250, cx = 360, baseY = 345;
+    var h = side * Math.cos(A / 2), hb = side * Math.sin(A / 2);
+    var apex = { x: cx, y: baseY - h }, BL = { x: cx - hb, y: baseY }, BR = { x: cx + hb, y: baseY };
+    var p1 = poly([apex, BR, BL]);
+    var polys = [p1];
+    if (s.second) {
+      // Rotate the prism 180° about the midpoint of its right face, then move it slightly outward:
+      // the pair then acts like a parallel-sided block.
+      var M = mul(add(apex, BR), 0.5);
+      var BL2 = sub(mul(M, 2), BL);
+      var rightEdge = p1.edges[0];
+      var gap = mul(rightEdge.n, 26);
+      polys.push(poly([add(BR, gap), add(apex, gap), add(BL2, gap)]));
+    }
+    // incoming ray hits the middle of the left face
+    var leftEdge = p1.edges[2];
+    var hit = mul(add(BL, apex), 0.5);
+    var dIn = rot(mul(leftEdge.n, -1), -s.i * DEG);
+    var start = sub(hit, mul(dIn, 400));
+    return { polys: polys, hit: hit, dIn: dIn, start: start, apex: apex, BL: BL, BR: BR, nLeft: leftEdge.n };
+  }
+
+  function lineToScreen(pts) {
+    // Returns where the final segment crosses the screen line, if it reaches it travelling right.
+    for (var k = 1; k < pts.length; k++) {
+      var a = pts[k - 1], b = pts[k];
+      if ((a.x - SCREEN_X) * (b.x - SCREEN_X) <= 0 && b.x !== a.x) {
+        var t = (SCREEN_X - a.x) / (b.x - a.x);
+        return { x: SCREEN_X, y: a.y + (b.y - a.y) * t, k: k };
+      }
+    }
+    return null;
+  }
+
+  function f1(x) { return isFinite(x) ? x.toFixed(1) + '°' : '—'; }
+
+  function draw(s, scene, results) {
+    var out = '<title id="roomTitle">White light entering a ' + s.A + '° ' + GLASS[s.glass].name + ' prism at ' + s.i + '° incidence</title>';
+    out += '<defs><clipPath id="roomClip"><rect x="0" y="0" width="840" height="440"/></clipPath></defs>';
+    out += '<g clip-path="url(#roomClip)">';
+    // lamp with slit
+    var ang = Math.atan2(scene.dIn.y, scene.dIn.x) / DEG;
+    var lampPos = add(scene.hit, mul(scene.dIn, -215));
+    out += '<g transform="translate(' + lampPos.x.toFixed(1) + ' ' + lampPos.y.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')"><rect class="lamp" x="-70" y="-17" width="64" height="34" rx="5"/><rect class="slit" x="-8" y="-3" width="4" height="6"/></g>';
+
+    // prisms
+    scene.polys.forEach(function (pg) {
+      out += '<path class="glass" d="M' + pg.pts.map(function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join('L') + 'Z"/>';
+    });
+    // normal at the entry point and angle arc
+    var n1 = scene.nLeft;
+    out += '<line class="normal" x1="' + (scene.hit.x + n1.x * 70).toFixed(1) + '" y1="' + (scene.hit.y + n1.y * 70).toFixed(1) + '" x2="' + (scene.hit.x - n1.x * 70).toFixed(1) + '" y2="' + (scene.hit.y - n1.y * 70).toFixed(1) + '"/>';
+    // Arc for i: between the outward normal and the reversed incoming ray, taking the short way round.
+    var back = mul(scene.dIn, -1);
+    var a0 = Math.atan2(n1.y, n1.x), a1 = Math.atan2(back.y, back.x);
+    var delta = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+    var R = 40;
+    out += '<path class="arc" d="M' + (scene.hit.x + R * Math.cos(a0)).toFixed(1) + ' ' + (scene.hit.y + R * Math.sin(a0)).toFixed(1) + 'A' + R + ' ' + R + ' 0 0 ' + (delta > 0 ? 1 : 0) + ' ' + (scene.hit.x + R * Math.cos(a1)).toFixed(1) + ' ' + (scene.hit.y + R * Math.sin(a1)).toFixed(1) + '"/>';
+    var bis = unit(add(n1, back));
+    out += '<text class="ang" x="' + (scene.hit.x + 54 * bis.x).toFixed(1) + '" y="' + (scene.hit.y + 54 * bis.y + 4).toFixed(1) + '" text-anchor="middle">i</text>';
+    out += '<text class="ang" x="' + scene.apex.x.toFixed(1) + '" y="' + (scene.apex.y + 30).toFixed(1) + '" text-anchor="middle">A</text>';
+
+    // incoming white (or single colour) beam
+    var inColour = s.light === 'white' ? '#ffffff' : results.filter(function (r) { return r.c.id === s.light; })[0].c.hex;
+    out += '<path class="beam' + (s.light === 'white' ? ' white' : '') + '" stroke="' + inColour + '" d="M' + lampPos.x.toFixed(1) + ' ' + lampPos.y.toFixed(1) + 'L' + scene.hit.x.toFixed(1) + ' ' + scene.hit.y.toFixed(1) + '"/>';
+    // traced beams
+    var spots = '';
+    results.forEach(function (r) {
+      if (!r.drawn) return;
+      var pts = r.pts.slice(1);
+      var hitS = lineToScreen(r.pts);
+      if (hitS) { pts = r.pts.slice(1, hitS.k); pts.push(hitS); }
+      out += '<path class="beam" stroke="' + r.c.hex + '" d="M' + pts.map(function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join('L') + '"/>';
+      if (hitS && hitS.y > 10 && hitS.y < 430) spots += '<circle class="spot" cx="' + (SCREEN_X - 1) + '" cy="' + hitS.y.toFixed(1) + '" r="5" fill="' + r.c.hex + '"/>';
+    });
+    out += '<line class="screen" x1="' + (SCREEN_X + 6) + '" y1="40" x2="' + (SCREEN_X + 6) + '" y2="420"/>' + spots;
+    out += '<text x="' + (SCREEN_X + 12) + '" y="30" text-anchor="end">screen</text>';
+    out += '</g>';
+    L.$('room').innerHTML = out;
+  }
+
+  /* ---------- render ---------- */
+  var setGlass, setLight;
+  function render() {
+    var s = state;
+    var scene = build(s);
+    var k = s.spread ? 3 : 1;
+    var nD = nOf(s.glass, 589.3);
+    var results = COLOURS.map(function (c) {
+      var nReal = nOf(s.glass, c.nm);
+      var nDraw = nD + k * (nReal - nD);
+      var drawn = s.light === 'white' || s.light === c.id;
+      return { c: c, a: analyse(nReal, s.i, s.A), drawn: drawn, pts: drawn ? trace(scene.start, scene.dIn, nDraw, scene.polys) : null };
+    });
+    draw(s, scene, results);
+    setGlass(s.glass);
+    setLight(s.light);
+
+    var yellow = results[4].a;
+    var red = results[6].a, violet = results[0].a;
+    L.$('pill').textContent = s.A + '° ' + GLASS[s.glass].name + ' prism' + (s.second ? ' + inverted prism' : '');
+    L.$('pillDev').textContent = yellow.tir ? 'δ: no exit' : 'δ = ' + f1(yellow.dev);
+    L.$('mDev').textContent = yellow.tir ? 'TIR' : f1(yellow.dev);
+    L.$('mMin').textContent = f1(minDev(yellow.n, s.A));
+    var spread = (!red.tir && !violet.tir) ? violet.dev - red.dev : NaN;
+    L.$('mSpread').textContent = isFinite(spread) ? spread.toFixed(2) + '°' : '—';
+
+    document.querySelector('#spec tbody').innerHTML = results.map(function (r) {
+      var a = r.a;
+      return '<tr' + (s.light === r.c.id ? ' class="sel"' : '') + '><td><span class="sw" style="background:' + r.c.hex + '"></span>' + r.c.name + '</td><td>' + r.c.nm + '</td><td>' + a.n.toFixed(4) + '</td><td>' + f1(a.r1) + '</td>' +
+        (a.tir ? '<td colspan="2">total internal reflection</td>' : '<td>' + f1(a.e) + '</td><td>' + f1(a.dev) + '</td>') + '</tr>';
+    }).join('');
+
+    var tirCount = results.filter(function (r) { return r.a.tir; }).length;
+    var note, warn = false;
+    if (tirCount === COLOURS.length) {
+      warn = true;
+      note = 'No light gets out of the second face. Inside the glass the ray meets that face too steeply (r₂ = ' + f1(yellow.r2) + '), so it is <b>totally internally reflected</b>. Increase the angle of incidence or use a smaller prism angle.';
+    } else if (tirCount > 0) {
+      warn = true;
+      note = 'Some colours escape and some are trapped. Violet has the highest refractive index, so it is the first to be <b>totally internally reflected</b> at the second face. Turn the beam a little more to let every colour out.';
+    } else if (s.second) {
+      note = 'The upside-down prism bends every colour back by exactly the amount the first prism bent it. The colours leave travelling parallel again and overlap on the screen as <b>white light</b>, as in Newton\'s experiment.';
+    } else if (s.light !== 'white') {
+      var one = results.filter(function (r) { return r.c.id === s.light; })[0];
+      note = 'A single colour is refracted but not split: there is nothing to separate. ' + one.c.name + ' light is deviated by <b>' + f1(one.a.dev) + '</b>. Switch back to white light to see dispersion.';
+    } else {
+      note = 'White light splits into a spectrum. Violet (n = ' + violet.n.toFixed(4) + ') is deviated by ' + f1(violet.dev) + ' and red (n = ' + red.n.toFixed(4) + ') by only ' + f1(red.dev) + ', so the colours fan out by <b>' + spread.toFixed(2) + '°</b>. ' +
+        (Math.abs(yellow.dev - minDev(yellow.n, s.A)) < 0.15 ? 'You are at the angle of least deviation: the ray crosses the prism symmetrically.' : 'Slowly change the angle of incidence: the deviation falls to a minimum and then rises again.');
+    }
+    var noteEl = L.$('note');
+    noteEl.innerHTML = note;
+    noteEl.classList.toggle('warn', warn);
+  }
+
+  // light source chips
+  L.$('lightChips').innerHTML = '<button type="button" class="chip" data-value="white"><span class="sw" style="background:linear-gradient(90deg,#9a4dff,#2f86ff,#33d65d,#ffe53d,#ff3a2e)"></span>White light</button>' +
+    COLOURS.map(function (c) { return '<button type="button" class="chip" data-value="' + c.id + '"><span class="sw" style="background:' + c.hex + '"></span>' + c.name + '</button>'; }).join('');
+  setLight = L.choiceGroup(L.$('lightChips'), function (v) { state.light = v; render(); });
+  setGlass = L.choiceGroup(L.$('glassChoice'), function (v) { state.glass = v; render(); });
+  L.range('inc', function (v) { return v + '°'; }, function (v) { state.i = v; render(); });
+  L.range('apex', function (v) { return v + '°'; }, function (v) { state.A = v; render(); });
+  L.$('second').addEventListener('change', function (e) { state.second = e.target.checked; render(); });
+  L.$('spread').addEventListener('change', function (e) { state.spread = e.target.checked; render(); });
+  state.second = L.$('second').checked;
+  state.spread = L.$('spread').checked;
+
+  render();
+
+  L.quiz(L.$('quiz'), [
+    { q: 'When white light passes through a glass prism, which colour is deviated the most?',
+      options: ['Red', 'Yellow', 'Green', 'Violet'], answer: 3,
+      why: 'Glass has its highest refractive index for violet, so violet bends the most. Check the δ column in the table.' },
+    { q: 'The band of coloured components of a light beam is called its:',
+      options: ['Spectrum', 'Deviation', 'Prism', 'Normal'], answer: 0,
+      why: 'Splitting white light into its colours is dispersion; the band of colours you get is the spectrum.' },
+    { q: 'Why does white light split into colours in a prism?',
+      options: ['The prism adds colour to the light', 'Different colours bend through different angles because the refractive index differs for each colour', 'Light is reflected inside the prism', 'The prism absorbs some colours'], answer: 1,
+      why: 'Each colour travels at a slightly different speed in glass, so each has its own refractive index and its own angle of deviation.' },
+    { q: 'In Newton\'s experiment, a second identical prism is placed upside down after the first. What comes out?',
+      options: ['A wider spectrum', 'Only red light', 'White light', 'No light'], answer: 2,
+      why: 'The second prism reverses the dispersion, so the colours recombine into white light. Tick "Add a second prism" to see it.' },
+    { q: 'A rainbow is caused by:',
+      options: ['Reflection from clouds', 'Dispersion, refraction and internal reflection of sunlight in raindrops', 'Scattering of light by dust', 'Total internal reflection in air'], answer: 1,
+      why: 'Each raindrop refracts and disperses sunlight, reflects it internally and refracts it again as it leaves. The Sun must be behind you.' }
+  ], 'prism');
+})();
+</script>
+</body>
+</html>

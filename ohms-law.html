@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ohm's Law Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Interactive Ohm's law and resistivity lab for CBSE Class 10 Electricity: change the wire's material, length and thickness and watch the current and V–I graph respond.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.sc .w { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sc .lead { fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-dasharray: 5 4; }
+.sc .flow { fill: none; stroke: var(--flow); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 3 11; animation: flow 1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+.sc .meterc { fill: var(--paper-2); stroke: var(--ink); stroke-width: 2.2; }
+.sc .plate { stroke: var(--ink); stroke-linecap: square; }
+.sc .term { fill: var(--ink); }
+.sc text { fill: var(--ink); font: 600 13px var(--f-mono); }
+.sc text.big { font-size: 18px; font-weight: 700; }
+.sc text.dim { fill: var(--ink-2); font-weight: 500; font-size: 12px; }
+.sc text.read { fill: var(--accent); font-size: 15px; }
+.sc .plug { fill: var(--glow); stroke: var(--ink); stroke-width: 1.6; cursor: pointer; }
+.sc .plug-hit { fill: transparent; cursor: pointer; }
+.gr .axis { stroke: var(--ink-2); stroke-width: 1.2; }
+.gr .gridl { stroke: var(--rule); stroke-width: 1; }
+.gr text { fill: var(--ink-2); font: 500 10.5px var(--f-mono); }
+.gr text.t { fill: var(--ink); font-weight: 600; }
+.gr .line { stroke-width: 2.6; fill: none; }
+.gr .pin { stroke-width: 2; fill: none; stroke-dasharray: 6 4; }
+.gr .pt { stroke: var(--paper-2); stroke-width: 2; }
+.graph-box { border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); padding: 6px; }
+.graph-box svg { display: block; width: 100%; height: auto; }
+.pins { display: grid; gap: 4px; font-size: 12.5px; }
+.pins li { display: flex; align-items: center; gap: 8px; }
+.pins i { width: 18px; height: 0; border-top: 2.5px dashed currentColor; }
+.pins { list-style: none; margin: 0; padding: 0; }
+@media (max-width: 560px) {
+  .sc text { font-size: 19px; }
+  .sc text.dim { font-size: 17px; }
+  .sc text.read { font-size: 20px; }
+  .sc text.big { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site-head">
+    <div class="crumbs"><a class="back" href="index.html">← All topics</a><span class="chapter">Chapter 11 · Electricity</span></div>
+    <h1>Ohm's Law Bench</h1>
+    <p class="lede">A cell pushes current through a test wire. An ammeter in series measures the current, and a voltmeter across the wire measures the potential difference. Change the wire and watch the resistance, the current and the V–I graph respond.</p>
+  </header>
+
+  <main class="bench">
+    <section class="stage" aria-label="Circuit">
+      <div class="stage-bar">
+        <span class="pill" id="pill">Key closed · current flowing</span>
+        <span class="pill num" id="pillR">R = 5.09 Ω</span>
+      </div>
+      <div class="stage-body"><svg class="sc" id="circuit" viewBox="0 0 640 380" role="img" aria-labelledby="circuitTitle"><title id="circuitTitle">Circuit with cells, plug key, ammeter, test wire and voltmeter</title></svg></div>
+      <div class="stage-foot"><span>Click the plug key (K) to open or close the circuit.</span></div>
+    </section>
+
+    <aside class="panel">
+      <h2>Controls</h2>
+      <div class="group">
+        <h3>Wire material</h3>
+        <div class="chips" id="matChips" role="group" aria-label="Wire material"></div>
+      </div>
+      <div class="group">
+        <div class="slider"><label for="len">Length, L</label><output id="lenOut" for="len"></output>
+          <input type="range" id="len" min="0.25" max="2" step="0.05" value="1"></div>
+        <div class="slider"><label for="dia">Diameter, d</label><output id="diaOut" for="dia"></output>
+          <input type="range" id="dia" min="0.2" max="1" step="0.05" value="0.5"></div>
+      </div>
+      <div class="group">
+        <h3>Battery</h3>
+        <p class="sub">Each cell adds 1.5 V.</p>
+        <div class="chips" id="cellChips" role="group" aria-label="Number of cells">
+          <button type="button" class="chip" data-value="1">1 cell</button>
+          <button type="button" class="chip" data-value="2">2 cells</button>
+          <button type="button" class="chip" data-value="3">3 cells</button>
+          <button type="button" class="chip" data-value="4">4 cells</button>
+        </div>
+      </div>
+
+      <p class="note" id="note" aria-live="polite"></p>
+
+      <div class="meters">
+        <div class="meter"><span class="label">Resistance</span><span class="v" id="mR"></span></div>
+        <div class="meter"><span class="label">Ammeter</span><span class="v" id="mI"></span></div>
+        <div class="meter"><span class="label">Voltmeter</span><span class="v" id="mV"></span></div>
+        <div class="meter"><span class="label">Heat in wire</span><span class="v" id="mP"></span></div>
+      </div>
+      <div class="working" id="working"></div>
+
+      <div class="group">
+        <h3>V–I graph</h3>
+        <p class="sub">Dots show the readings for 1 to 4 cells. Pin a wire to compare it with the next one.</p>
+        <div class="graph-box"><svg class="gr" id="graph" viewBox="0 0 400 260" role="img" aria-label="Graph of potential difference against current"></svg></div>
+        <ul class="pins" id="pins"></ul>
+        <div class="row"><button type="button" class="btn" id="pinBtn">Pin this wire</button><button type="button" class="link-btn" id="clearPins">Clear pinned wires</button></div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="learn">
+    <article class="card">
+      <h2>Key ideas</h2>
+      <ul>
+        <li><b>Ohm's law:</b> the potential difference V across a metallic wire is directly proportional to the current I through it, provided its temperature stays the same. So V ÷ I is a constant, the resistance R.</li>
+        <li><b>1 ohm</b> is the resistance of a conductor that carries 1 A when the potential difference across it is 1 V.</li>
+        <li>Resistance is <b>directly proportional to length</b>: a wire twice as long has twice the resistance.</li>
+        <li>Resistance is <b>inversely proportional to the area of cross-section</b>. Area depends on the square of the diameter, so halving the diameter makes the resistance four times bigger.</li>
+        <li><b>Resistivity ρ</b> is a property of the material, not the wire's shape. Metals have low resistivity (about 10⁻⁸ Ω m); alloys are higher; insulators such as glass and rubber are 10¹² to 10¹⁷ Ω m.</li>
+        <li>Alloys like nichrome are used in heaters, toasters and irons: high resistivity, and they do not oxidise (burn) readily at high temperatures. Copper and aluminium are used for transmission wires.</li>
+        <li>An <b>ammeter</b> goes in series and has very low resistance. A <b>voltmeter</b> goes in parallel across the part being measured and has very high resistance.</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h2>Formulae</h2>
+      <div class="formula">
+        <span class="f">V = I R</span><span class="d">Ohm's law. V in volts, I in amperes, R in ohms.</span>
+        <span class="f">R = ρ L ÷ A</span><span class="d">Resistance from resistivity ρ (Ω m), length L (m) and area A (m²).</span>
+        <span class="f">A = π d² ÷ 4</span><span class="d">Area of a round wire of diameter d.</span>
+        <span class="f">P = V I = I² R</span><span class="d">Rate at which the wire turns electrical energy into heat, in watts.</span>
+      </div>
+      <h3>Resistivity at 20 °C</h3>
+      <div class="table-scroll">
+        <table class="ref" id="rhoTable">
+          <thead><tr><th>Material</th><th>Type</th><th>ρ (Ω m)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section class="quiz" id="quiz" aria-labelledby="quizTitle"></section>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.Lab;
+
+  /* Typical resistivities at 20 °C (Ω m). */
+  var MATERIALS = [
+    { id: 'silver', name: 'Silver', type: 'Metal', rho: 1.60e-8, color: '#c5cad0', inSim: false },
+    { id: 'copper', name: 'Copper', type: 'Metal', rho: 1.62e-8, color: '#c06a35', inSim: true },
+    { id: 'aluminium', name: 'Aluminium', type: 'Metal', rho: 2.63e-8, color: '#b7bfc6', inSim: true },
+    { id: 'tungsten', name: 'Tungsten', type: 'Metal', rho: 5.20e-8, color: '#6c7783', inSim: true },
+    { id: 'iron', name: 'Iron', type: 'Metal', rho: 10.0e-8, color: '#5f6368', inSim: true },
+    { id: 'manganin', name: 'Manganin', type: 'Alloy of copper, manganese, nickel', rho: 44e-8, color: '#a17c4d', inSim: true },
+    { id: 'constantan', name: 'Constantan', type: 'Alloy of copper and nickel', rho: 49e-8, color: '#a49c8e', inSim: true },
+    { id: 'nichrome', name: 'Nichrome', type: 'Alloy of nickel, chromium, manganese, iron', rho: 100e-8, color: '#8a8e96', inSim: true }
+  ];
+  var CELL_V = 1.5;
+  var SHORT_LIMIT = 5; // amps: beyond this a torch cell cannot keep up
+
+  var state = { mat: 'nichrome', len: 1, dia: 0.5, cells: 2, key: true, pins: [] };
+  var PIN_COLORS = ['var(--ray2)', 'var(--ray3)', 'var(--image)'];
+
+  function mat(id) { for (var i = 0; i < MATERIALS.length; i++) if (MATERIALS[i].id === id) return MATERIALS[i]; return MATERIALS[MATERIALS.length - 1]; }
+  function area(dmm) { var d = dmm / 1000; return Math.PI * d * d / 4; }
+  function resistance(m, len, dmm) { return m.rho * len / area(dmm); }
+  function fOhm(r) { return (r < 1 ? L.sig(r, 3) : r < 100 ? r.toFixed(2) : r.toFixed(0)) + ' Ω'; }
+  function fAmp(i) { return (i >= 10 ? i.toFixed(1) : i >= 1 ? i.toFixed(2) : i.toFixed(3)) + ' A'; }
+  function fWatt(p) { return (p >= 100 ? p.toFixed(0) : p >= 10 ? p.toFixed(1) : p.toFixed(2)) + ' W'; }
+
+  function solve() {
+    var m = mat(state.mat);
+    var R = resistance(m, state.len, state.dia);
+    var V = state.cells * CELL_V;
+    var I = state.key ? V / R : 0;
+    return { m: m, R: R, Vsrc: V, V: state.key ? V : 0, I: I, P: I * I * R, A: area(state.dia) };
+  }
+
+  /* ---------- circuit drawing ---------- */
+  var TOP = 70, BOT = 250, LEFT = 50, RIGHT = 590;
+  function drawCircuit(s) {
+    var n = state.cells, cw = 16, gap = 12;
+    var bw = n * cw + (n - 1) * gap;
+    var bx0 = 320 - bw / 2, bx1 = 320 + bw / 2;
+    var span = 120 + (state.len - 0.25) / 1.75 * 300;
+    var x1 = 320 - span / 2, x2 = 320 + span / 2;
+    var thick = 1.5 + state.dia * 8;
+    var out = '<title id="circuitTitle">Circuit with ' + n + ' cell' + (n > 1 ? 's' : '') + ', plug key, ammeter, ' + s.m.name.toLowerCase() + ' test wire and voltmeter</title>';
+
+    // wires (leaving gaps for battery, key, ammeter and the test wire)
+    out += '<path class="w" d="M' + bx1 + ' ' + TOP + 'H' + RIGHT + 'V' + (160 - 24) + 'M' + RIGHT + ' ' + (160 + 24) + 'V' + BOT + 'H' + x2 + '"/>';
+    out += '<path class="w" d="M' + x1 + ' ' + BOT + 'H' + LEFT + 'V' + TOP + 'H130M170 ' + TOP + 'H' + bx0 + '"/>';
+    // flow overlay: conventional current leaves the long (+) plate, clockwise
+    if (s.I > 0) {
+      var dur = L.clamp(2.2 / s.I, 0.22, 7);
+      out += '<path class="flow" style="animation-duration:' + dur.toFixed(2) + 's" d="M' + bx1 + ' ' + TOP + 'H' + RIGHT + 'V' + BOT + 'H' + LEFT + 'V' + TOP + 'H' + bx0 + '"/>';
+    }
+    // cells: long thin plate (+) on the right of each cell
+    for (var i = 0; i < n; i++) {
+      var cx = bx0 + i * (cw + gap);
+      out += '<line class="plate" x1="' + cx + '" y1="' + (TOP - 9) + '" x2="' + cx + '" y2="' + (TOP + 9) + '" stroke-width="6"/>';
+      out += '<line class="plate" x1="' + (cx + cw) + '" y1="' + (TOP - 19) + '" x2="' + (cx + cw) + '" y2="' + (TOP + 19) + '" stroke-width="2.4"/>';
+      if (i < n - 1) out += '<line class="plate" x1="' + (cx + cw) + '" y1="' + TOP + '" x2="' + (cx + cw + gap) + '" y2="' + TOP + '" stroke-width="2.4"/>';
+    }
+    out += '<text x="' + (bx1 + 8) + '" y="' + (TOP - 10) + '" class="dim">+</text><text x="' + (bx0 - 16) + '" y="' + (TOP - 10) + '" class="dim">−</text>';
+    out += '<text x="320" y="' + (TOP - 30) + '" text-anchor="middle">' + n + ' × 1.5 V = ' + s.Vsrc.toFixed(1) + ' V</text>';
+
+    // plug key
+    out += '<circle class="term" cx="130" cy="' + TOP + '" r="4"/><circle class="term" cx="170" cy="' + TOP + '" r="4"/>';
+    out += state.key
+      ? '<rect class="plug" x="124" y="' + (TOP - 9) + '" width="52" height="18" rx="4"/>'
+      : '<rect class="plug" x="128" y="' + (TOP - 46) + '" width="44" height="16" rx="4" transform="rotate(-12 150 ' + (TOP - 38) + ')"/>';
+    out += '<text x="150" y="' + (TOP + 30) + '" text-anchor="middle">K</text>';
+    out += '<rect class="plug-hit" id="keyHit" x="110" y="' + (TOP - 56) + '" width="80" height="80" role="button" tabindex="0" aria-label="Plug key: ' + (state.key ? 'in, click to remove' : 'out, click to insert') + '"/>';
+
+    // ammeter
+    out += '<circle class="meterc" cx="' + RIGHT + '" cy="160" r="24"/><text class="big" x="' + RIGHT + '" y="166" text-anchor="middle">A</text>';
+    out += '<text class="read" x="' + (RIGHT - 34) + '" y="165" text-anchor="end">' + fAmp(s.I) + '</text>';
+
+    // test wire as a coil; thickness follows diameter
+    var periods = Math.max(5, Math.round(span / 16));
+    var d = 'M' + x1 + ' ' + BOT;
+    var steps = periods * 8;
+    for (var k = 1; k <= steps; k++) {
+      var t = k / steps;
+      d += 'L' + (x1 + t * span).toFixed(1) + ' ' + (BOT + Math.sin(t * periods * Math.PI * 2) * 7).toFixed(1);
+    }
+    out += '<path d="' + d + '" fill="none" stroke="' + s.m.color + '" stroke-width="' + thick.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    out += '<circle class="term" cx="' + x1 + '" cy="' + BOT + '" r="5"/><circle class="term" cx="' + x2 + '" cy="' + BOT + '" r="5"/>';
+    out += '<text x="' + (x1 - 6) + '" y="' + (BOT - 14) + '" text-anchor="end">X</text><text x="' + (x2 + 6) + '" y="' + (BOT - 14) + '">Y</text>';
+    out += '<text class="dim" x="320" y="' + (BOT - 34) + '" text-anchor="middle">' + s.m.name + ' · ' + state.len.toFixed(2) + ' m · ' + state.dia.toFixed(2) + ' mm</text>';
+
+    // voltmeter across X and Y
+    out += '<path class="lead" d="M' + x1 + ' ' + BOT + 'V330H298M' + x2 + ' ' + BOT + 'V330H342"/>';
+    out += '<circle class="meterc" cx="320" cy="330" r="22"/><text class="big" x="320" y="336" text-anchor="middle">V</text>';
+    out += '<text class="read" x="320" y="292" text-anchor="middle">' + s.V.toFixed(2) + ' V</text>';
+    L.$('circuit').innerHTML = out;
+  }
+
+  /* ---------- graph ---------- */
+  function niceCeil(x) {
+    if (!(x > 0)) return 1;
+    var e = Math.pow(10, Math.floor(Math.log10(x)));
+    var m = x / e;
+    var n = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
+    return n * e;
+  }
+  function drawGraph(s) {
+    var W = 400, H = 260, ml = 46, mr = 16, mt = 14, mb = 36;
+    var Vmax = 6;
+    var Rs = [s.R].concat(state.pins.map(function (p) { return p.R; }));
+    var Imax = niceCeil(Math.max.apply(null, Rs.map(function (r) { return Vmax / r; })) * 1.02);
+    function X(i) { return ml + i / Imax * (W - ml - mr); }
+    function Y(v) { return H - mb - v / Vmax * (H - mt - mb); }
+    var g = '';
+    for (var k = 0; k <= 4; k++) {
+      var v = k * 1.5, iv = k * Imax / 4;
+      g += '<line class="gridl" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+      g += '<text x="' + (ml - 6) + '" y="' + (Y(v) + 3.5) + '" text-anchor="end">' + v.toFixed(1) + '</text>';
+      g += '<line class="gridl" x1="' + X(iv) + '" x2="' + X(iv) + '" y1="' + mt + '" y2="' + (H - mb) + '"/>';
+      g += '<text x="' + X(iv) + '" y="' + (H - mb + 15) + '" text-anchor="middle">' + L.sig(iv, 3).replace(/\.?0+$/, '') + '</text>';
+    }
+    g += '<line class="axis" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (H - mb) + '" y2="' + (H - mb) + '"/>';
+    g += '<line class="axis" x1="' + ml + '" x2="' + ml + '" y1="' + mt + '" y2="' + (H - mb) + '"/>';
+    g += '<text class="t" x="' + ((ml + W - mr) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Current I (A)</text>';
+    g += '<text class="t" x="12" y="' + ((mt + H - mb) / 2) + '" text-anchor="middle" transform="rotate(-90 12 ' + ((mt + H - mb) / 2) + ')">p.d. V (V)</text>';
+    state.pins.forEach(function (p, idx) {
+      g += '<line class="pin" stroke="' + PIN_COLORS[idx] + '" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(Vmax / p.R) + '" y2="' + Y(Vmax) + '"/>';
+    });
+    g += '<line class="line" stroke="var(--accent)" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(Vmax / s.R) + '" y2="' + Y(Vmax) + '"/>';
+    for (var c = 1; c <= 4; c++) {
+      var vv = c * CELL_V, cur = c === state.cells && state.key;
+      g += '<circle class="pt" cx="' + X(vv / s.R) + '" cy="' + Y(vv) + '" r="' + (cur ? 6.5 : 4) + '" fill="' + (cur ? 'var(--glow)' : 'var(--accent)') + '"/>';
+    }
+    L.$('graph').innerHTML = g;
+    L.$('graph').setAttribute('aria-label', 'Graph of potential difference against current. Straight line through the origin with slope ' + fOhm(s.R) + '.');
+    L.$('pins').innerHTML = state.pins.map(function (p, idx) {
+      return '<li style="color:' + PIN_COLORS[idx] + '"><i></i><span style="color:var(--ink)">' + L.esc(p.label) + ' · ' + fOhm(p.R) + '</span></li>';
+    }).join('');
+    L.$('pinBtn').disabled = state.pins.length >= PIN_COLORS.length;
+    L.$('clearPins').hidden = !state.pins.length;
+  }
+
+  /* ---------- panel ---------- */
+  var setMat, setCells;
+  function render() {
+    var s = solve();
+    drawCircuit(s);
+    drawGraph(s);
+    setMat(state.mat);
+    setCells(state.cells);
+    L.$('pill').textContent = state.key ? 'Key closed · current flowing' : 'Key open · no current';
+    L.$('pillR').textContent = 'R = ' + fOhm(s.R);
+    L.$('mR').textContent = fOhm(s.R);
+    L.$('mI').textContent = fAmp(s.I);
+    L.$('mV').textContent = s.V.toFixed(2) + ' V';
+    L.$('mP').textContent = fWatt(s.P);
+    L.$('working').innerHTML =
+      'A = π × (' + (state.dia / 1000).toFixed(5) + ' m)² ÷ 4 = ' + L.sci(s.A) + ' m²<br>' +
+      'R = ρL ÷ A = ' + L.sci(s.m.rho) + ' × ' + state.len.toFixed(2) + ' ÷ ' + L.sci(s.A) + ' = <b>' + fOhm(s.R) + '</b><br>' +
+      'I = V ÷ R = ' + s.V.toFixed(1) + ' ÷ ' + fOhm(s.R).replace(' Ω', '') + ' = <b>' + fAmp(s.I) + '</b>';
+    var note = L.$('note');
+    var warn = false, msg;
+    if (!state.key) {
+      msg = 'The plug key is out, so the circuit is open. No current flows, so the ammeter reads zero, and with no current through the wire there is no potential difference across it either.';
+    } else if (s.I > SHORT_LIMIT) {
+      warn = true;
+      msg = s.m.name + ' has such a low resistivity that this wire is almost a short circuit: Ohm\'s law gives ' + fAmp(s.I) + '. Real cells cannot supply that, and the wire would get hot. This is why heating elements use high-resistivity alloys and why copper is used for connecting wires.';
+    } else {
+      msg = 'With ' + state.cells + ' cell' + (state.cells > 1 ? 's' : '') + ' the wire carries ' + fAmp(s.I) + '. Add a cell and the current rises by the same step each time, so the V–I graph is a straight line through the origin. Its slope, V ÷ I, is the resistance: ' + fOhm(s.R) + '.';
+    }
+    note.textContent = msg;
+    note.classList.toggle('warn', warn);
+    Array.prototype.forEach.call(document.querySelectorAll('#rhoTable tbody tr'), function (tr) {
+      tr.classList.toggle('hl', tr.getAttribute('data-id') === state.mat);
+    });
+  }
+
+  // material chips + reference table
+  L.$('matChips').innerHTML = MATERIALS.filter(function (m) { return m.inSim; }).map(function (m) {
+    return '<button type="button" class="chip" data-value="' + m.id + '"><span class="sw" style="background:' + m.color + '"></span>' + m.name + '</button>';
+  }).join('');
+  document.querySelector('#rhoTable tbody').innerHTML = MATERIALS.map(function (m) {
+    return '<tr data-id="' + m.id + '"><td>' + m.name + '</td><td>' + m.type + '</td><td class="n">' + L.sci(m.rho) + '</td></tr>';
+  }).join('');
+
+  setMat = L.choiceGroup(L.$('matChips'), function (v) { state.mat = v; render(); });
+  setCells = L.choiceGroup(L.$('cellChips'), function (v) { state.cells = Number(v); render(); });
+  L.range('len', function (v) { return v.toFixed(2) + ' m'; }, function (v) { state.len = v; render(); });
+  L.range('dia', function (v) { return v.toFixed(2) + ' mm'; }, function (v) { state.dia = v; render(); });
+
+  function toggleKey() { state.key = !state.key; render(); }
+  L.$('circuit').addEventListener('click', function (e) { if (e.target.closest('#keyHit')) toggleKey(); });
+  L.$('circuit').addEventListener('keydown', function (e) {
+    if (e.target.id === 'keyHit' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); toggleKey();
+      var k = L.$('keyHit'); if (k) k.focus();
+    }
+  });
+  L.$('pinBtn').addEventListener('click', function () {
+    if (state.pins.length >= PIN_COLORS.length) return;
+    var s = solve();
+    state.pins.push({ R: s.R, label: s.m.name + ', ' + state.len.toFixed(2) + ' m, ' + state.dia.toFixed(2) + ' mm' });
+    render();
+  });
+  L.$('clearPins').addEventListener('click', function () { state.pins = []; render(); });
+
+  render();
+
+  L.quiz(L.$('quiz'), [
+    { q: 'A wire is replaced by one of the same material and thickness but twice as long. Its resistance becomes:',
+      options: ['Half', 'The same', 'Double', 'Four times'], answer: 2,
+      why: 'R = ρL ÷ A, so resistance is directly proportional to length. Try it: move the length slider from 1.00 m to 2.00 m.' },
+    { q: 'The diameter of a wire is halved, keeping its length and material the same. Its resistance becomes:',
+      options: ['Half', 'Double', 'Four times', 'Eight times'], answer: 2,
+      why: 'Area is π d² ÷ 4, so halving d makes the area one quarter. R is inversely proportional to A, so R becomes 4 times.' },
+    { q: 'The SI unit of resistivity is:',
+      options: ['Ω', 'Ω m', 'Ω ÷ m', 'V ÷ A'], answer: 1,
+      why: 'ρ = R A ÷ L has units Ω × m² ÷ m = Ω m. (V ÷ A is the ohm, the unit of resistance.)' },
+    { q: 'Why is nichrome used for the heating element of an electric iron?',
+      options: ['It has a very low resistivity', 'It has a high resistivity and does not oxidise readily when hot', 'It is a good insulator', 'It is magnetic'], answer: 1,
+      why: 'A high resistivity turns more electrical energy into heat, and the alloy does not burn at the high working temperature.' },
+    { q: 'For a graph with current I on the x-axis and potential difference V on the y-axis, the slope of a resistor\'s straight line gives its:',
+      options: ['Current', 'Resistance', 'Power', 'Resistivity'], answer: 1,
+      why: 'Slope = V ÷ I = R. Pin a nichrome wire and then a manganin one: the steeper line belongs to the wire with more resistance.' }
+  ], 'ohms-law');
+})();
+</script>
+</body>
+</html>
